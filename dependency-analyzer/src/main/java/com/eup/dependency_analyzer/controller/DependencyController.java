@@ -3,6 +3,7 @@ package com.eup.dependency_analyzer.controller;
 import com.eup.dependency_analyzer.dto.AnalyzeDependencyRequest;
 import com.eup.dependency_analyzer.dto.AnalyzeDependencyResponse;
 import com.eup.dependency_analyzer.service.DependencyService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,7 +20,7 @@ public class DependencyController {
     }
 
     @PostMapping("/analyze")
-    public AnalyzeDependencyResponse informationControl(@RequestBody AnalyzeDependencyRequest analyzeDependencyRequest){
+    public AnalyzeDependencyResponse informationControl(@Valid @RequestBody AnalyzeDependencyRequest analyzeDependencyRequest){
         return dependencyService.analyze(analyzeDependencyRequest);
     }
 }
