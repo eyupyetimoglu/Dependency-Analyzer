@@ -1,6 +1,7 @@
 package com.eup.dependency_analyzer.service;
 
 import com.eup.dependency_analyzer.client.OsvClient;
+import com.eup.dependency_analyzer.dto.AnalyzeBatchRequest;
 import com.eup.dependency_analyzer.dto.AnalyzeDependencyRequest;
 import com.eup.dependency_analyzer.dto.AnalyzeDependencyResponse;
 import com.eup.dependency_analyzer.dto.VulnerabilityResponse;
@@ -17,6 +18,8 @@ import java.util.List;
 public class DependencyService {
 
     private final OsvClient osvClient;
+
+    private final String sourceUrlHead = "https://osv.dev/vulnerability/";
 
     public DependencyService(OsvClient osvClient) {
         this.osvClient = osvClient;
@@ -41,12 +44,21 @@ public class DependencyService {
         return new AnalyzeDependencyResponse(coordinates,vulnerabilityResponseList) ;
     }
 
-    public VulnerabilityResponse toResponse(OsvVulnerability osvVulnerability){
+    public List<AnalyzeDependencyResponse> analyzeBatch(AnalyzeBatchRequest analyzeBatchRequest){
+        List<AnalyzeDependencyResponse> analyzeDependencyResponses = new ArrayList<>();
+        for(AnalyzeDependencyRequest analyzeDependencyRequest : analyzeBatchRequest.getDependencies()){
+            analyzeDependencyResponses.add(analyze(analyzeDependencyRequest));
+        }
+        return analyzeDependencyResponses;
+    }
+
+    private VulnerabilityResponse toResponse(OsvVulnerability osvVulnerability){
         VulnerabilityResponse response = new VulnerabilityResponse();
 
         response.setId(osvVulnerability.getId());
         response.setSummary(osvVulnerability.getSummary());
         response.setAliases(osvVulnerability.getAliases());
+        response.setSourceUrl(sourceUrlHead + osvVulnerability.getId());
 
         return response;
 
