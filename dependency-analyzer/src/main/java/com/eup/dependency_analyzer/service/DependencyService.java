@@ -1,10 +1,7 @@
 package com.eup.dependency_analyzer.service;
 
 import com.eup.dependency_analyzer.client.OsvClient;
-import com.eup.dependency_analyzer.dto.AnalyzeBatchRequest;
-import com.eup.dependency_analyzer.dto.AnalyzeDependencyRequest;
-import com.eup.dependency_analyzer.dto.AnalyzeDependencyResponse;
-import com.eup.dependency_analyzer.dto.VulnerabilityResponse;
+import com.eup.dependency_analyzer.dto.*;
 import com.eup.dependency_analyzer.dto.osv.OsvPackage;
 import com.eup.dependency_analyzer.dto.osv.OsvQueryRequest;
 import com.eup.dependency_analyzer.dto.osv.OsvQueryResponse;
@@ -44,12 +41,30 @@ public class DependencyService {
         return new AnalyzeDependencyResponse(coordinates,vulnerabilityResponseList) ;
     }
 
-    public List<AnalyzeDependencyResponse> analyzeBatch(AnalyzeBatchRequest analyzeBatchRequest){
-        List<AnalyzeDependencyResponse> analyzeDependencyResponses = new ArrayList<>();
+    public AnalyzeBatchResponse analyzeBatch(AnalyzeBatchRequest analyzeBatchRequest){
+        AnalyzeBatchResponse analyzeBatchResponse= new AnalyzeBatchResponse();
+        List<AnalyzeDependencyResponse> analyzeDependencyResponseList = new ArrayList<>();
+        AnalyzeDependencyResponse analyzeDependencyResponse = new AnalyzeDependencyResponse();
+
+        int dependenciesWithFinding = 0;
+        int totalFindings=0;
+
         for(AnalyzeDependencyRequest analyzeDependencyRequest : analyzeBatchRequest.getDependencies()){
-            analyzeDependencyResponses.add(analyze(analyzeDependencyRequest));
+            analyzeDependencyResponse = analyze(analyzeDependencyRequest);
+            analyzeDependencyResponseList.add(analyzeDependencyResponse);
+
+            if(!analyzeDependencyResponse.getVulnerabilities().isEmpty()){
+                dependenciesWithFinding++;
+            }
+
+            totalFindings+=analyzeDependencyResponse.getVulnerabilities().size();
+
+            analyzeBatchResponse.setDependenciesWithFinding(dependenciesWithFinding);
+            analyzeBatchResponse.setTotalFindings(totalFindings);
+            analyzeBatchResponse.setTotalDependencies(analyzeDependencyResponseList.size());
+            analyzeBatchResponse.setResults(analyzeDependencyResponseList);
         }
-        return analyzeDependencyResponses;
+        return analyzeBatchResponse;
     }
 
     private VulnerabilityResponse toResponse(OsvVulnerability osvVulnerability){

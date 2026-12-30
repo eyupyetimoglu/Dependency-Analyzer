@@ -1,6 +1,7 @@
 package com.eup.dependency_analyzer.controller;
 
 import com.eup.dependency_analyzer.dto.AnalyzeBatchRequest;
+import com.eup.dependency_analyzer.dto.AnalyzeBatchResponse;
 import com.eup.dependency_analyzer.dto.AnalyzeDependencyRequest;
 import com.eup.dependency_analyzer.dto.AnalyzeDependencyResponse;
 import com.eup.dependency_analyzer.service.DependencyService;
@@ -28,7 +29,7 @@ public class DependencyController {
     }
 
     @PostMapping("/analyze-batch")
-    public List<AnalyzeDependencyResponse> analyzeBatch(@Valid @RequestBody AnalyzeBatchRequest request){
+    public AnalyzeBatchResponse analyzeBatch(@Valid @RequestBody AnalyzeBatchRequest request){
         return dependencyService.analyzeBatch(request);
     }
 }
