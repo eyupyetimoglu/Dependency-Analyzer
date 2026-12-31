@@ -9,7 +9,9 @@ import com.eup.dependency_analyzer.dto.osv.OsvVulnerability;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class DependencyService {
@@ -24,9 +26,7 @@ public class DependencyService {
 
     public AnalyzeDependencyResponse  analyze(AnalyzeDependencyRequest request){
 
-        String coordinates = String.join(":", request.getGroupId(),request.getArtifactId(),request.getVersion());
-        String osvPackageCoordinates = String.join(":", request.getGroupId(),request.getArtifactId());
-        OsvPackage osvPackage = new OsvPackage(osvPackageCoordinates,"Maven");
+        OsvPackage osvPackage = new OsvPackage(coordinates(request.getGroupId(),request.getArtifactId()),"Maven");
         OsvQueryRequest osvQueryRequest = new OsvQueryRequest(request.getVersion(),osvPackage);
 
         OsvQueryResponse osvQueryResponse = osvClient.query(osvQueryRequest);
@@ -38,18 +38,19 @@ public class DependencyService {
             }
         }
 
-        return new AnalyzeDependencyResponse(coordinates,vulnerabilityResponseList) ;
+        return new AnalyzeDependencyResponse(coordinates(request.getGroupId(),request.getArtifactId(),request.getVersion()),vulnerabilityResponseList) ;
     }
 
     public AnalyzeBatchResponse analyzeBatch(AnalyzeBatchRequest analyzeBatchRequest){
         AnalyzeBatchResponse analyzeBatchResponse= new AnalyzeBatchResponse();
         List<AnalyzeDependencyResponse> analyzeDependencyResponseList = new ArrayList<>();
         AnalyzeDependencyResponse analyzeDependencyResponse = new AnalyzeDependencyResponse();
+        List<AnalyzeDependencyRequest> uniqueDependencies = removeDuplicates(analyzeBatchRequest.getDependencies());
 
         int dependenciesWithFinding = 0;
         int totalFindings=0;
 
-        for(AnalyzeDependencyRequest analyzeDependencyRequest : analyzeBatchRequest.getDependencies()){
+        for(AnalyzeDependencyRequest analyzeDependencyRequest : uniqueDependencies){
             analyzeDependencyResponse = analyze(analyzeDependencyRequest);
             analyzeDependencyResponseList.add(analyzeDependencyResponse);
 
@@ -77,5 +78,30 @@ public class DependencyService {
 
         return response;
 
+    }
+
+    private List<AnalyzeDependencyRequest> removeDuplicates(List<AnalyzeDependencyRequest> dependencies) {
+        Set<String> processedCoordinates = new HashSet<>();
+        List<AnalyzeDependencyRequest> uniqueDependencies = new ArrayList<>();
+
+        for (AnalyzeDependencyRequest analyzeDependencyRequest : dependencies) {
+            if (processedCoordinates.add((coordinates
+                    (analyzeDependencyRequest.getGroupId()
+                            , analyzeDependencyRequest.getArtifactId()
+                            , analyzeDependencyRequest.getVersion())))) {
+
+                uniqueDependencies.add(analyzeDependencyRequest);
+
+            }
+        }
+        return uniqueDependencies;
+    }
+
+    private String coordinates(String groupId, String artifactId){
+        return String.join(":",groupId,artifactId);
+    }
+
+    private String coordinates(String groupId, String artifactId, String version){
+        return String.join(":", groupId,artifactId,version);
     }
 }
